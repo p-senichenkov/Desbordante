@@ -162,7 +162,7 @@ EpsilonDelta HistogramUCCPACVerifier::FindEpsilon() {
     // needed_pairs is total_needed_pairs \cap lower triangle
     // All next computations are performed only on the lower triangle
     // delta = (needed_pairs * 2 + tuples.size()) / total_pairs = total_needed_pairs / total_pairs
-    std::size_t needed_pairs = std::ceil((total_needed_pairs - tuples_.size()) / 2);
+    std::size_t needed_pairs = std::ceil((total_needed_pairs - tuples_.size()) / 2) - 1;
 
     std::vector<double> distances;
     distances.reserve(tuples_.size() * (tuples_.size() - 1) / 2);
@@ -173,24 +173,20 @@ EpsilonDelta HistogramUCCPACVerifier::FindEpsilon() {
     }
 
     std::ranges::nth_element(distances, std::next(distances.begin(), needed_pairs));
-    auto epsilon = distances[needed_pairs];
-    // Actual refinement (i. e. finding max delta with the same epsilon) would be too expensive and
-    // ruin all optimizations
-    // But since each pair has a counterpart, we can refine a little for no cost
-    if ((total_needed_pairs - tuples_.size()) % 2 == 0) {
-        // TODO: Seems pretty fragile. Need to double-check
-        return {epsilon, GetDelta(total_needed_pairs + 1)};
-    }
-    return {epsilon, delta_};
+    return {distances[needed_pairs], delta_};
 }
 
 EpsilonDelta HistogramUCCPACVerifier::FindDelta() {
     if (!std::isfinite(epsilon_)) {
-        if (real_max_distance_ > 0) {
-            return {real_max_distance_, 1};
+        double max_dist = 0;
+        for (std::size_t i = 0; i < tuples_.size() - 1; ++i) {
+            for (std::size_t j = i + 1; j < tuples_.size(); ++j) {
+                max_dist = std::max(max_dist, (*metric_)(tuples_[i], tuples_[j]));
+            }
         }
-        return {epsilon_, 1};
+        return {max_dist, 1};
     }
+
     std::size_t lower_count = tuples_.size();
     for (std::size_t i = 0; i < tuples_.size() - 1; ++i) {
         for (std::size_t j = i + 1; j < tuples_.size(); ++j) {

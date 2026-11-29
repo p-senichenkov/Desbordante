@@ -37,8 +37,6 @@ pac::model::Tuples MakeTuples(std::vector<::model::TypedColumnData> const& col_d
 }  // namespace
 
 void DimUCCPACVerifier::ExecuteInternal() {
-    LOG_DEBUG("Common PAC verifier options: delta: [0, {}], eps: [{}, {}], delta steps: {}",
-              max_delta_, min_epsilon_, max_epsilon_, delta_steps_);
     std::ostringstream oss;
     oss << '{';
     for (auto it = column_indices_.begin(); it != column_indices_.end(); ++it) {
@@ -55,18 +53,24 @@ void DimUCCPACVerifier::ExecuteInternal() {
             SelectPACValidationMode(mode_, min_epsilon_, max_epsilon_, 0, max_delta_);
     switch (mode) {
         case PACValidationMode::kFindPac:
+            LOG_DEBUG(
+                    "Common PAC verifier options: mode: Find PAC, delta: [0, {}], eps: [{}, {}], "
+                    "delta steps: {}",
+                    max_delta_, min_epsilon_, max_epsilon_, delta_steps_);
             eps_delta = FindPAC();
             break;
         case PACValidationMode::kFindEpsilon:
             if (delta_override) {
                 delta_ = *delta_override;
             }
+            LOG_DEBUG("Common PAC verifier options: mode: Find epsilon, delta: {}", delta_);
             eps_delta = FindEpsilon();
             break;
         case PACValidationMode::kFindDelta:
             if (eps_override) {
                 epsilon_ = *eps_override;
             }
+            LOG_DEBUG("Common PAC verifier options: mode: Find delta, epsilon: {}", epsilon_);
             eps_delta = FindDelta();
             break;
     }
@@ -102,11 +106,25 @@ void DimUCCPACVerifier::LoadDataInternal() {
 DimUCCPACVerifier::DimUCCPACVerifier() {
     DESBORDANTE_OPTION_USING;
     using namespace config;
+    using enum PACValidationMode;
+
+    // Load data options
+    RegisterOption(kTableOpt(&input_table_).SetConditionalOpts({{nullptr, {kColumnIndices}}}));
+    RegisterOption(IndicesOption{kColumnIndices, kDColumnIndices, nullptr}(
+            &column_indices_, [this]() { return input_table_->GetNumberOfColumns(); }));
+    RegisterOption(VectorMetricOption(&metric_opt_));
+
+    MakeOptionsAvailable({kTableOpt.GetName(), kCustomMetric});
 
     auto get_min_epsilon = [this]() { return min_epsilon_; };
     auto get_max_epsilon = [this]() { return max_epsilon_; };
     auto get_min_delta = []() { return 0; };
     auto get_max_delta = [this]() { return max_delta_; };
+
+    // Execute options
+    RegisterOption(PACValidationModeOption(
+            &mode_,
+            {{kFindPac, {kMinEpsilon}}, {kFindEpsilon, {kDelta}}, {kFindDelta, {kEpsilon}}}));
 
     RegisterOption(kMinEpsilonOption(&min_epsilon_).SetConditionalOpts({{nullptr, {kMaxEpsilon}}}));
     RegisterOption(MaxEpsilonOption(get_min_epsilon)(&max_epsilon_)
@@ -116,11 +134,6 @@ DimUCCPACVerifier::DimUCCPACVerifier() {
     RegisterOption(DeltaStepsOption(get_min_delta, get_max_delta)(&delta_steps_));
     RegisterOption(kDiagonalThresholdOption(&diagonal_threshold_));
 
-    RegisterOption(kTableOpt(&input_table_).SetConditionalOpts({{nullptr, {kColumnIndices}}}));
-
-    RegisterOption(IndicesOption{kColumnIndices, kDColumnIndices, nullptr}(
-            &column_indices_, [this]() { return input_table_->GetNumberOfColumns(); }));
-    RegisterOption(VectorMetricOption(&metric_opt_));
-
-    MakeOptionsAvailable({kTableOpt.GetName(), kCustomMetric});
+    RegisterOption(kEpsilonOption(&epsilon_));
+    RegisterOption(kDeltaOption(&delta_));
 }
