@@ -1,0 +1,14 @@
+Source;Address;Latitude;Longitude
+google;65 N St Apt#C6, SLC;40.767485500;-111.859764000
+geocoder;65 N St Apt#C6, SLC;40.767485500;-111.859764000
+google;50 Cen Camp Dr, SLC;40.767485500;-111.859764000
+geocoder;50 Cen Camp Dr, SLC;40.767485500;-111.859764000
+google;35 S 700 E Apt#3, SLC;40.767485500;-111.859764000
+geocoder;35 S 700 E Apt#3, SLC;40.767485500;-111.859764000
+langlot;University of Miami;25.720225800;-80.278893767
+latitude;University of Miami;25.720225800;-80.278893767
+gll;University of Miami;25.720225800;-80.278893767
+latitude;Museo del Prado;40.411055850;-3.690478789
+latlong;Museo del Prado;40.411055850;-3.690478789
+latitude;Capital Museum;39.905079500;116.368447000
+latlong;Capital Museum;39.905079500;116.368447000

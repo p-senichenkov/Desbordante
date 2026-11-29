@@ -41,6 +41,7 @@ extern CSVConfig const kLineItem;
 extern CSVConfig const kMarineUrchins;
 extern CSVConfig const kMetricAddresses;
 extern CSVConfig const kMetricCoords;
+extern CSVConfig const kMetricCoordsClean;
 extern CSVConfig const kMetricMovies;
 extern CSVConfig const kMixedWithNulls;
 extern CSVConfig const kMushroom;

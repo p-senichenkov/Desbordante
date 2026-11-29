@@ -51,6 +51,7 @@ CSVConfig const kLineItem = CreateCsvConfig("LineItem.csv", '|', true);
 CSVConfig const kMarineUrchins = CreateCsvConfig("pac_data/marine_urchins.csv", ',', true);
 CSVConfig const kMetricAddresses = CreateCsvConfig("MetricAddresses.csv", ';', true);
 CSVConfig const kMetricCoords = CreateCsvConfig("MetricCoords.csv", ';', true);
+CSVConfig const kMetricCoordsClean = CreateCsvConfig("pac_data/MetricCoordsClean.csv", ';', true);
 CSVConfig const kMetricMovies = CreateCsvConfig("MetricMovies.csv", ',', true);
 CSVConfig const kMixedWithNulls = CreateCsvConfig("MixedWithNulls.csv", ',', true);
 CSVConfig const kMushroom = CreateCsvConfig("cfd_data/mushroom.csv", ',', true);

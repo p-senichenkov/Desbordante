@@ -1,7 +1,9 @@
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
+#include <iterator>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -22,7 +24,6 @@
 #include "core/model/types/builtin.h"
 #include "core/util/custom_metric/custom_vector_metric.h"
 #include "tests/common/all_csv_configs.h"
-#include "tests/common/csv_config_util.h"
 
 namespace {
 template <typename T>
@@ -87,22 +88,22 @@ TEST_P(TestUCCPACVerifier, DefaultTest) {
     RunUCCPACVerifierTest(p.params, p.exp_epsilon, p.exp_delta);
 }
 
-// Same dataset and indices are used in many tests
 // https://github.com/p-senichenkov/Domain-PAC-validation-comparison/blob/main/UCC-PAC/metirc-coords-annotated.pdf
-// Note that there are barely visible steps below visible knees, and algorithm "slides down" to
-// these steps
+// Unlike "dirty" MetricCoords, MetricCoordsClean table does not contain "thin" barely visible
+// steps, that can be selected by the algorithm
 static std::vector<algos::pac_verifier::EpsilonDelta> const kMetricCoordsKnees{
-        {0, 0}, {34.995, 0.514}, {77.986, 0.586}, {108, 0.6}, {120, 0.74}, {197.191, 0.846}};
+        {0, 0.313},      {34.9825, 0.526},  {77.985, 0.597}, {108.17, 0.739},
+        {120.06, 0.787}, {197.1585, 0.858}, {228.23, 1}};
 
 INSTANTIATE_TEST_SUITE_P(
         Refinement, TestUCCPACVerifier,
         testing::ValuesIn({
                 // Quite ordinary UCC PAC
-                UCCPACVerifyingParams(kMetricMovies, {2}, 11, 0.402, 0.5),
-                UCCPACVerifyingParams(kMetricCoords, {2, 3}, kMetricCoordsKnees[1], 0.7),
+                UCCPACVerifyingParams(kMetricMovies, {2}, 11, 0.43, 0.5),
+                UCCPACVerifyingParams(kMetricCoordsClean, {2, 3}, kMetricCoordsKnees[1], 0.7),
                 // Custom metric (also check that passing a temporary metric is OK)
                 UCCPACVerifyingParams(
-                        kMarineUrchins, {1, 2}, 46, 0.768, 0.8, std::nullopt, std::nullopt,
+                        kMarineUrchins, {1, 2}, 46, 0.778, 0.8, std::nullopt, std::nullopt,
                         std::make_shared<util::CustomVectorMetric>(
                                 [](auto const&, auto const& first, auto const& second) {
                                     assert(first.size() == 2 && second.size() == 2);
@@ -132,7 +133,7 @@ UCCPACVerifyingParams MetricCoordsBoundsParams(algos::pac_verifier::EpsilonDelta
                                                std::optional<double> max_delta = std::nullopt,
                                                std::optional<double> min_eps = std::nullopt,
                                                std::optional<double> max_eps = std::nullopt) {
-    return {kMetricCoords,        {2, 3},
+    return {kMetricCoordsClean,   {2, 3},
             eps_delta.epsilon,    eps_delta.delta,
             std::move(max_delta), std::move(min_eps),
             std::move(max_eps)};
@@ -148,15 +149,15 @@ INSTANTIATE_TEST_SUITE_P(
                 // Only min epsilon
                 MetricCoordsBoundsParams(kMetricCoordsKnees[5], 1, 175),
                 // NOTE: algorithm is allowed to select passed min bound
-                MetricCoordsBoundsParams({125, 0.775}, 1, 125),
+                MetricCoordsBoundsParams({125, 0.787}, 1, 125),
                 // Only max delta
-                MetricCoordsBoundsParams(kMetricCoordsKnees[1], 0.57),
+                MetricCoordsBoundsParams(kMetricCoordsKnees[1], 0.6),
                 // Min epsilon and max delta
                 MetricCoordsBoundsParams(kMetricCoordsKnees[2], 0.777, 50),
                 // Max epsilon and max delta
                 MetricCoordsBoundsParams(kMetricCoordsKnees[1], 0.7, std::nullopt, 110),
                 // All bounds
-                MetricCoordsBoundsParams(kMetricCoordsKnees[2], 0.7, 50, 110),
+                MetricCoordsBoundsParams(kMetricCoordsKnees[2], 0.75, 50, 110),
         }));
 
 TEST(UCCPACVerifierTests, DefaultMetricFails) {
@@ -212,12 +213,17 @@ TEST_P(TestUCCPACVerifierModes, ValidationModes) {
                           {{kMinEpsilon, p.epsilon}, {kMaxEpsilon, p.epsilon}});
 }
 
+std::vector<UCCPACVerifierModesParams> MetricCoordsValidationModesParams() {
+    std::vector<UCCPACVerifierModesParams> params;
+    params.reserve(kMetricCoordsKnees.size());
+    std::ranges::transform(kMetricCoordsKnees, std::back_inserter(params), [](auto knee) {
+        return UCCPACVerifierModesParams{kMetricCoordsClean, {2, 3}, knee};
+    });
+    return params;
+}
+
 INSTANTIATE_TEST_SUITE_P(ValidationModes, TestUCCPACVerifierModes,
-                         testing::ValuesIn({
-                                 UCCPACVerifierModesParams(kMetricCoords, {2, 3},
-                                                           kMetricCoordsKnees[2]),
-                                 // TODO: moar!
-                         }));
+                         testing::ValuesIn(MetricCoordsValidationModesParams()));
 
 using IndexPairs = std::vector<std::pair<std::size_t, std::size_t>>;
 

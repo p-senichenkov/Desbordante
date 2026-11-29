@@ -48,12 +48,13 @@ double UCCPACVerifier::EmpiricalProbabilitiesCalculator::GetDelta(std::size_t nu
 }
 
 void UCCPACVerifier::EmpiricalProbabilitiesCalculator::RefineDelta(PairsIt& iter) const {
-    if (iter == sorted_pairs_.begin()) {
+    if (iter == std::prev(sorted_pairs_.end())) {
         return;
     }
     auto initial_eps = iter->dist;
-    while (iter != sorted_pairs_.begin() && initial_eps - iter->dist < kDistThreshold) {
-        std::advance(iter, -1);
+    while (iter != std::prev(sorted_pairs_.end()) &&
+           std::next(iter)->dist - initial_eps < kDistThreshold) {
+        std::advance(iter, 1);
     }
     // This iterator is inclusive, not "past-the-", so `advance` is not needed here
 }
@@ -97,9 +98,6 @@ void UCCPACVerifier::LoadDataInternal() {
 }
 
 void UCCPACVerifier::ExecuteInternal() {
-    LOG_DEBUG("Common PAC verifier options: delta: [0, {}], eps: [{}, {}], delta steps: {}",
-              max_delta_, min_epsilon_, max_epsilon_, delta_steps_);
-
     std::ostringstream oss;
     oss << '{';
     for (auto it = column_indices_.begin(); it != column_indices_.end(); ++it) {
@@ -116,18 +114,24 @@ void UCCPACVerifier::ExecuteInternal() {
             SelectPACValidationMode(mode_, min_epsilon_, max_epsilon_, 0, max_delta_);
     switch (mode) {
         case PACValidationMode::kFindPac:
+            LOG_DEBUG(
+                    "Common PAC verifier options: mode: Find PAC, delta: [0, {}], eps: [{}, {}], "
+                    "delta steps: {}",
+                    max_delta_, min_epsilon_, max_epsilon_, delta_steps_);
             eps_delta = FindPAC();
             break;
         case PACValidationMode::kFindEpsilon:
             if (delta_override) {
                 delta_ = *delta_override;
             }
+            LOG_DEBUG("Common PAC verifier options: mode: Find epsilon, delta: {}", delta_);
             eps_delta = FindEpsilon();
             break;
         case PACValidationMode::kFindDelta:
             if (eps_override) {
                 epsilon_ = *eps_override;
             }
+            LOG_DEBUG("Common PAC verifier options: mode: Find delta, epsilon: {}", epsilon_);
             eps_delta = FindDelta();
             break;
     }
@@ -165,7 +169,7 @@ EpsilonDelta UCCPACVerifier::FindEpsilon() {
     // needed_pairs is total_needed_pairs \cap lower triangle
     // All next computations are performed only on the lower triangle
     // delta = (needed_pairs * 2 + tuples.size()) / total_pairs = total_needed_pairs / total_pairs
-    std::size_t needed_pairs = std::ceil((total_needed_pairs - tuples_->size()) / 2);
+    std::size_t needed_pairs = std::ceil((total_needed_pairs - tuples_->size()) / 2) - 1;
 
     std::vector<double> distances;
     distances.reserve(tuples_->size() * (tuples_->size() - 1) / 2);
@@ -176,15 +180,7 @@ EpsilonDelta UCCPACVerifier::FindEpsilon() {
     }
 
     std::ranges::nth_element(distances, std::next(distances.begin(), needed_pairs));
-    auto epsilon = distances[needed_pairs];
-    // TODO: This statement needs more thought...
-    // Actual refinement (i. e. finding max delta with the same epsilon) would be too expensive and
-    // ruin all optimizations
-    // But since each pair has a counterpart, we can refine a little for no cost
-    if ((total_needed_pairs - tuples_->size()) % 2 == 0) {
-        return {epsilon, static_cast<double>(total_needed_pairs + 1) / total_pairs};
-    }
-    return {epsilon, delta_};
+    return {distances[needed_pairs], delta_};
 }
 
 EpsilonDelta UCCPACVerifier::FindDelta() {
@@ -202,12 +198,13 @@ EpsilonDelta UCCPACVerifier::FindDelta() {
     for (std::size_t i = 0; i < tuples_->size() - 1; ++i) {
         for (std::size_t j = i + 1; j < tuples_->size(); ++j) {
             auto dist = (*metric_)((*tuples_)[i], (*tuples_)[j]);
-            if (dist <= epsilon_) {
+            if (dist < epsilon_ + kDistThreshold) {
                 lower_count += 2;
             }
         }
     }
-    return {epsilon_, static_cast<double>(lower_count) / std::pow(tuples_->size(), 2)};
+    auto const total_pairs = tuples_->size() * tuples_->size();
+    return {epsilon_, static_cast<double>(lower_count) / total_pairs};
 }
 
 UCCPACVerifier::UCCPACVerifier() {

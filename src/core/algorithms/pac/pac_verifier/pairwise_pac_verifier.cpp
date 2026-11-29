@@ -6,8 +6,10 @@
 #include <cstddef>
 #include <cstdlib>
 #include <iterator>
+#include <utility>
 #include <vector>
 
+#include "core/algorithms/pac/pac_verifier/util/pac_verifier_utils.h"
 #include "core/algorithms/pac/pac_verifier/util/tuple_pair.h"
 #include "core/util/logger.h"
 
@@ -57,7 +59,7 @@ PairwiseEmpiricalProbabilitiesCalculator::CalculateEmpiricalProbabilities() cons
     LOG_DEBUG("Delta steps: {}, pairs step: {}, initial size: {} (delta: {})", delta_steps_,
               pairs_step, curr_size, no_pairs_delta);
 
-    auto iteration = [&](std::size_t needed_pairs_num) {
+    auto iteration = [&](std::size_t needed_pairs_num) -> EpsilonDelta {
         // Find eps_i
         auto need_to_add = needed_pairs_num - curr_size;
         auto actually_add = std::min(
@@ -79,7 +81,7 @@ PairwiseEmpiricalProbabilitiesCalculator::CalculateEmpiricalProbabilities() cons
         std::advance(end, 1);
         curr_size = std::distance(sorted_pairs_.begin(), end);
         LOG_TRACE("Refined size: {}", curr_size);
-        result.emplace_back(eps_i, GetDelta(curr_size));
+        return {eps_i, GetDelta(curr_size)};
     };
 
     for (auto needed_pairs_num = min_pairs_num; needed_pairs_num < max_pairs_num;
@@ -87,10 +89,16 @@ PairwiseEmpiricalProbabilitiesCalculator::CalculateEmpiricalProbabilities() cons
         if (needed_pairs_num <= curr_size) {
             continue;
         }
-        iteration(needed_pairs_num);
+        auto eps_delta = iteration(needed_pairs_num);
+        if (eps_delta.delta < max_delta_ + kDistThreshold) {
+            result.push_back(std::move(eps_delta));
+        }
     }
     // Ensure that (??, max delta) is always in empirical_probabilities
-    iteration(max_pairs_num);
+    auto eps_delta = iteration(max_pairs_num);
+    if (eps_delta.delta < max_delta_ + kDistThreshold) {
+        result.push_back(std::move(eps_delta));
+    }
     if (max_delta_ > 1 - kDistThreshold) {
         result.emplace_back(sorted_pairs_.back().dist, 1);
     }
