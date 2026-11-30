@@ -2,7 +2,6 @@
 
 #include <cmath>
 #include <cstddef>
-#include <limits>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -11,6 +10,8 @@
 #include "core/algorithms/algo_factory.h"
 #include "core/algorithms/pac/pac_verifier/dim_ucc_pac_verifier/histogram_ucc_pac_verifier.h"
 #include "core/algorithms/pac/pac_verifier/ucc_pac_verifier/ucc_pac_verifier.h"
+#include "core/algorithms/pac/pac_verifier/util/pac_verifier_utils.h"
+#include "core/algorithms/pac/pac_verifier/util/validation_mode.h"
 #include "core/algorithms/pac/ucc_pac.h"
 #include "core/config/custom_metric/custom_vector_metric/type.h"
 #include "core/config/indices/type.h"
@@ -51,6 +52,22 @@ std::pair<double, double> Execute(algos::StdParamsMap const& params) {
     return {pac.GetEpsilon(), pac.GetDelta()};
 }
 
+EpsilonDeltaError RunUCCPACVerifiers(algos::StdParamsMap&& params, std::size_t numeric) {
+    auto [baseline_eps, baseline_delta] = Execute<BaselineAlgo>(params);
+
+    params[kNumericOption] = static_cast<NumericOptionType>(numeric);
+    auto [actual_eps, actual_delta] = Execute<TestedAlgo>(params);
+
+    return {.epsilon = {.baseline = baseline_eps, .actual = actual_eps},
+            .delta = {.baseline = baseline_delta, .actual = actual_delta}};
+}
+
+AccuracyTest MakeUCCPACVerifierAccuracyTest(algos::StdParamsMap&& params) {
+    return [params = std::move(params)](std::size_t numeric) mutable {
+        return RunUCCPACVerifiers(std::move(params), numeric);
+    };
+}
+
 AccuracyTest UCCPACAccuracyTest(CSVConfig const& csv_config, config::IndicesType&& column_indices,
                                 std::optional<double> max_delta = std::nullopt,
                                 std::optional<double> min_epsilon = std::nullopt,
@@ -58,24 +75,37 @@ AccuracyTest UCCPACAccuracyTest(CSVConfig const& csv_config, config::IndicesType
                                 config::CustomVectorMetricOptionType&& metric = nullptr) {
     using namespace config::names;
 
-    algos::StdParamsMap params{
+    return MakeUCCPACVerifierAccuracyTest({
             {kCsvConfig, csv_config},
             {kColumnIndices, std::move(column_indices)},
             {kMaxDelta, OptToAny(std::move(max_delta))},
             {kMinEpsilon, OptToAny(std::move(min_epsilon))},
             {kMaxEpsilon, OptToAny(std::move(max_epsilon))},
             {kMetric, std::move(metric)},
-    };
+    });
+}
 
-    return [params = std::move(params)](std::size_t n) mutable {
-        auto [baseline_eps, baseline_delta] = Execute<BaselineAlgo>(params);
+static std::vector<algos::pac_verifier::EpsilonDelta> const kMetricCoordsKnees{
+        {0, 0.313},      {34.9825, 0.526},  {77.985, 0.597}, {108.17, 0.739},
+        {120.06, 0.787}, {197.1585, 0.858}, {228.23, 1}};
 
-        params[kNumericOption] = static_cast<NumericOptionType>(n);
-        auto [actual_eps, actual_delta] = Execute<TestedAlgo>(params);
+std::pair<AccuracyTest, AccuracyTest> ValidationModesAccuracyTests(
+        CSVConfig const& csv_config, config::IndicesType&& column_indices, double epsilon,
+        double delta) {
+    using namespace config::names;
 
-        return EpsilonDeltaError{.epsilon = {.baseline = baseline_eps, .actual = actual_eps},
-                                 .delta = {.baseline = baseline_delta, .actual = actual_delta}};
-    };
+    return {MakeUCCPACVerifierAccuracyTest({
+                    {kCsvConfig, csv_config},
+                    {kColumnIndices, column_indices},
+                    {kPacValidationMode, algos::pac_verifier::PACValidationMode::kFindEpsilon},
+                    {kDelta, delta},
+            }),
+            MakeUCCPACVerifierAccuracyTest({
+                    {kCsvConfig, csv_config},
+                    {kColumnIndices, std::move(column_indices)},
+                    {kPacValidationMode, algos::pac_verifier::PACValidationMode::kFindDelta},
+                    {kEpsilon, epsilon},
+            })};
 }
 
 using namespace tests;
@@ -107,71 +137,6 @@ void RegisterUCCPACRefinementAccuracyTests(AccuracyTestRunner& runner) {
                                                        std::nullopt, std::move(urchins_metric)));
 }
 
-AccuracyTest UCCPACFindEpsilonTest(CSVConfig const& csv_config,
-                                   config::IndicesType&& column_indices, double delta,
-                                   config::CustomVectorMetricOptionType&& metric = nullptr) {
-    using namespace config::names;
-
-    algos::StdParamsMap tested_params{
-            {kCsvConfig, csv_config},
-            {kColumnIndices, std::move(column_indices)},
-            {kMetric, std::move(metric)},
-    };
-
-    auto baseline_params = tested_params;
-    baseline_params[kMaxDelta] = delta;
-    baseline_params[kMinEpsilon] = std::numeric_limits<double>::infinity();
-    baseline_params[kMaxEpsilon] = std::numeric_limits<double>::infinity();
-
-    return [baseline_params = std::move(baseline_params), tested_params = std::move(tested_params),
-            delta](std::size_t n) mutable {
-        auto [baseline_eps, baseline_delta] = Execute<BaselineAlgo>(baseline_params);
-
-        tested_params[kNumericOption] = static_cast<NumericOptionType>(n);
-        auto tested_algo = algos::CreateAndLoadAlgorithm<TestedAlgo>(tested_params);
-        tested_algo->FindEpsilon(delta);
-        auto actual_pac = tested_algo->GetPAC();
-        SanityCheck(actual_pac);
-        auto actual_eps = actual_pac.GetEpsilon();
-        auto actual_delta = actual_pac.GetDelta();
-
-        return EpsilonDeltaError{.epsilon = {.baseline = baseline_eps, .actual = actual_eps},
-                                 .delta = {.baseline = baseline_delta, .actual = actual_delta}};
-    };
-}
-
-AccuracyTest UCCPACFindDeltaTest(CSVConfig const& csv_config, config::IndicesType&& column_indices,
-                                 double epsilon,
-                                 config::CustomVectorMetricOptionType&& metric = nullptr) {
-    using namespace config::names;
-
-    algos::StdParamsMap tested_params{
-            {kCsvConfig, csv_config},
-            {kColumnIndices, std::move(column_indices)},
-            {kMetric, std::move(metric)},
-    };
-
-    auto baseline_params = tested_params;
-    baseline_params[kMinEpsilon] = epsilon;
-    baseline_params[kMaxEpsilon] = epsilon;
-
-    return [baseline_params = std::move(baseline_params), tested_params = std::move(tested_params),
-            epsilon](std::size_t n) mutable {
-        auto [baseline_eps, baseline_delta] = Execute<BaselineAlgo>(baseline_params);
-
-        tested_params[kNumericOption] = static_cast<NumericOptionType>(n);
-        auto tested_algo = algos::CreateAndLoadAlgorithm<TestedAlgo>(tested_params);
-        tested_algo->FindDelta(epsilon);
-        auto actual_pac = tested_algo->GetPAC();
-        SanityCheck(actual_pac);
-        auto actual_eps = actual_pac.GetEpsilon();
-        auto actual_delta = actual_pac.GetDelta();
-
-        return EpsilonDeltaError{.epsilon = {.baseline = baseline_eps, .actual = actual_eps},
-                                 .delta = {.baseline = baseline_delta, .actual = actual_delta}};
-    };
-}
-
 AccuracyTest MetricCoordsBounds(std::optional<double> max_delta,
                                 std::optional<double> min_eps = std::nullopt,
                                 std::optional<double> max_eps = std::nullopt) {
@@ -185,22 +150,26 @@ void RegisterUCCPACParamethrizedRefinementAccuracyTests(AccuracyTestRunner& runn
     runner.Register("ParamethrizedRefinement-max-eps", MetricCoordsBounds(1, std::nullopt, 180));
     runner.Register("ParamethrizedRefinement-min-eps", MetricCoordsBounds(1, 175));
     runner.Register("ParamethrizedRefinement-min-eps-2", MetricCoordsBounds(1, 125));
-    runner.Register("ParamethrizedRefinement-max-delta", MetricCoordsBounds(0.57));
+    runner.Register("ParamethrizedRefinement-max-delta", MetricCoordsBounds(0.6));
     runner.Register("ParamethrizedRefinement-min-eps-max-delta", MetricCoordsBounds(0.777, 50));
     runner.Register("ParamethrizedRefinement-max-eps-max-delta",
                     MetricCoordsBounds(0.7, std::nullopt, 110));
-    runner.Register("ParamethrizedRefinement-all-bounds", MetricCoordsBounds(0.7, 50, 110));
+    runner.Register("ParamethrizedRefinement-all-bounds", MetricCoordsBounds(0.75, 50, 110));
 }
 
 // Tests from Validation unit-test suite
 void RegisterUCCPACValidationAccuracyTests(AccuracyTestRunner& runner) {
-    constexpr static double kMetricCoordsThirdKneeDelta = 0.586;
-    constexpr static double kMetricCoordsThirdKneeEpsilon = 80;
+    auto register_tests = [&runner](std::string&& name,
+                                    algos::pac_verifier::EpsilonDelta const& eps_delta) {
+        auto tests = ValidationModesAccuracyTests(kMetricCoords, {2, 3}, eps_delta.epsilon,
+                                                  eps_delta.delta);
+        runner.Register(name + "-find-eps", tests.first);
+        runner.Register(name + "-find-delta", tests.second);
+    };
 
-    runner.Register("Validation-find-eps",
-                    UCCPACFindEpsilonTest(kMetricCoords, {2, 3}, kMetricCoordsThirdKneeDelta));
-    runner.Register("Validation-find-delta",
-                    UCCPACFindDeltaTest(kMetricCoords, {2, 3}, kMetricCoordsThirdKneeEpsilon));
+    for (std::size_t i = 0; i < kMetricCoordsKnees.size(); ++i) {
+        register_tests("MetricCoordsKnees-" + std::to_string(i), kMetricCoordsKnees[i]);
+    }
 }
 }  // namespace ucc_pac
 
