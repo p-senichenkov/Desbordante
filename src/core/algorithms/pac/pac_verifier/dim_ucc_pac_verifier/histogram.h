@@ -10,8 +10,6 @@
 #include <string>
 #include <vector>
 
-#include "core/util/logger.h"
-
 namespace algos::pac_verifier::utils {
 namespace detail {
 struct Bucket {
@@ -35,8 +33,8 @@ private:
     // N buckets
     std::vector<std::size_t> buckets_;
 
-    static std::vector<detail::Bucket> Strip(std::vector<detail::Bucket> const& orig_buckets) {
-        std::vector<detail::Bucket> new_buckets;
+    static std::vector<DetailedBucket> Strip(std::vector<DetailedBucket> const& orig_buckets) {
+        std::vector<DetailedBucket> new_buckets;
         for (auto const& bucket : orig_buckets) {
             if (bucket.elem_count > 0) {
                 new_buckets.push_back(bucket);
@@ -69,8 +67,6 @@ public:
     }
 
     std::size_t FindBucket(double val) const {
-        // XXX: remove extra asserts
-        assert(std::ranges::is_sorted(bucket_bounds_));
         auto next_bound = std::ranges::upper_bound(bucket_bounds_, val);
         std::size_t bucket_idx;
         // Buckets are "left-aligned", i. e. bucket_bounds_[0] is upper bound for buckets_[0]
@@ -83,9 +79,6 @@ public:
             assert(std::distance(bucket_bounds_.begin(), next_bound) > 0);
             bucket_idx = std::distance(bucket_bounds_.begin(), next_bound) - 1;
         }
-        // TODO: Still fails here...
-        LOG_DEBUG("Bucket idx: {}, bucket bounds size: {}, buckets size: {}", bucket_idx,
-                  bucket_bounds_.size(), buckets_.size());
         assert(bucket_idx < buckets_.size());
         return bucket_idx;
     }
@@ -112,8 +105,20 @@ public:
         return result;
     }
 
-    std::vector<Bucket> StrippedBuckets() const {
-        return Strip(GetBuckets());
+    std::vector<DetailedBucket> DetailedBuckets() const {
+        std::vector<DetailedBucket> result;
+        result.reserve(buckets_.size());
+        double prev_bound = -kInfinity;
+        for (std::size_t i = 0; i < bucket_bounds_.size(); ++i) {
+            result.emplace_back(prev_bound, bucket_bounds_[i], buckets_[i]);
+            prev_bound = bucket_bounds_[i];
+        }
+        result.emplace_back(prev_bound, kInfinity, buckets_.back());
+        return result;
+    }
+
+    std::vector<DetailedBucket> StrippedBuckets() const {
+        return Strip(DetailedBuckets());
     }
 };
 }  // namespace detail
@@ -126,14 +131,18 @@ public:
     Histogram() = default;
 
     Histogram(std::size_t bucket_count, double min, double max) {
+        // Lower and upper bounds are explicit (i. e. N = bucket_count + 2)
         assert(bucket_count >= 1);
         std::vector<double> bucket_bounds(bucket_count);
         double step = (max - min) / bucket_count;
-        for (std::size_t i = 1; i < bucket_count; ++i) {
-            bucket_bounds.push_back(step * i);
+        for (std::size_t i = 0; i <= bucket_count; ++i) {
+            bucket_bounds.push_back(min + step * i);
         }
 
         storage_ = detail::BucketStorage{std::move(bucket_bounds)};
+
+        // FIXME: We have (-inf 0 0]  (0 89 0]  (0 0 77.84] ...
+        // for test ParametrizedRefinement-7
     }
 
     void Record(double val, std::size_t count = 1) {
@@ -147,7 +156,8 @@ public:
     std::string ToString() const {
         std::ostringstream out;
         for (auto const& bucket : storage_.StrippedBuckets()) {
-            out << std::format("{} {}]\n", bucket.elem_count, bucket.upper_bound);
+            out << std::format("({} {} {}]  ", bucket.lower_bound, bucket.elem_count,
+                               bucket.upper_bound);
         }
         return out.str();
     }

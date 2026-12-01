@@ -45,13 +45,10 @@ double HistogramUCCPACVerifier::GetHistogramUpperBoundApprox() const {
 }
 
 void HistogramUCCPACVerifier::BuildHistogram() {
-    if (max_epsilon_ > 0) {
-        histogram_ = utils::Histogram(delta_steps_ * histogram_bucket_count_multiplier_,
-                                      min_epsilon_, max_epsilon_);
-    } else {
-        histogram_ = utils::Histogram{delta_steps_ * histogram_bucket_count_multiplier_,
-                                      min_epsilon_, GetHistogramUpperBound()};
-    }
+    double upper_bound = max_epsilon_ > 0 ? max_epsilon_ : GetHistogramUpperBound();
+    std::size_t histogram_buckets = delta_steps_ * histogram_bucket_count_multiplier_;
+    LOG_DEBUG("Histogram bounds: [{}, {}], {} buckets", 0, max_epsilon_, histogram_buckets);
+    histogram_ = utils::Histogram(histogram_buckets, min_epsilon_, upper_bound);
 
     real_max_distance_ = 0;
     for (std::size_t i = 0; i < tuples_.size() - 1; ++i) {
@@ -68,6 +65,8 @@ void HistogramUCCPACVerifier::BuildHistogram() {
     // Diagonal
     histogram_.Record(0, tuples_.size());
     zero_dist_pairs_ += tuples_.size();
+    LOG_DEBUG("Real max distance: {}, zero distance pairs: {}", real_max_distance_,
+              zero_dist_pairs_);
 }
 
 std::vector<EpsilonDelta> HistogramUCCPACVerifier::CalculateEmpiricalProbabilities() {
@@ -128,8 +127,6 @@ double HistogramUCCPACVerifier::GetDelta(std::size_t num_pairs) const {
 EpsilonDelta HistogramUCCPACVerifier::GetEpsilonDeltaForEpsilon(double epsilon) const {
     assert(cached_ecdf_);
 
-    LOG_DEBUG("Finding eps-delta for eps={}...", epsilon);
-
     auto [_, upper_bound, elem_count] = cached_ecdf_->Get(epsilon);
     auto delta = GetDelta(elem_count);
     if (histogram_.Get(epsilon).elem_count == 0) {
@@ -145,7 +142,7 @@ EpsilonDelta HistogramUCCPACVerifier::GetEpsilonDeltaForEpsilon(double epsilon) 
 
 EpsilonDelta HistogramUCCPACVerifier::FindPAC() {
     BuildHistogram();
-    LOG_DEBUG("Histogram: {}", histogram_.ToString());
+    LOG_TRACE("Histogram: {}", histogram_.ToString());
 
     // CalculateEmpiricalProbabilities() must be called before GetEpsilonDeltaForEpsilon to cache
     // ECDF

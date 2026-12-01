@@ -110,10 +110,10 @@ std::ranges::subrange<std::vector<EpsilonDelta>::const_iterator> PACMan::BuildEC
 }
 
 EpsilonDelta PACMan::FindEpsilonDelta(std::vector<EpsilonDelta>&& empirical_probabilities) const {
-    LOG_TRACE("Empirical probabilities:");
-    for ([[maybe_unused]] auto const& [eps, delta] : empirical_probabilities) {
-        LOG_TRACE("\t{}, {}", eps, delta);
-    }
+    // LOG_TRACE("Empirical probabilities:");
+    // for ([[maybe_unused]] auto const& [eps, delta] : empirical_probabilities) {
+    //     LOG_TRACE("\t{}, {}", eps, delta);
+    // }
 
     assert(!empirical_probabilities.empty());
     if (empirical_probabilities.size() == 1) {

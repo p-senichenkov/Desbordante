@@ -45,6 +45,7 @@ using namespace config::names;
 using namespace pac::model;
 
 constexpr static auto kThreshold = 1e-3;
+constexpr static auto kDefaultHistogramMultiplier = 1000u;
 
 void RunUCCPACVerifierTest(algos::StdParamsMap params, double exp_epsilon, double exp_delta,
                            algos::StdParamsMap const& extra_params = {}) {
@@ -75,6 +76,7 @@ struct UCCPACVerifyingParams {
                   {kMinEpsilon, OptToAny(std::move(min_epsilon))},
                   {kMaxEpsilon, OptToAny(std::move(max_epsilon))},
                   {kMetric, std::move(metric)},
+                  {kHistogramMultiplier, kDefaultHistogramMultiplier},
           }),
           exp_epsilon(expected_epsilon),
           exp_delta(expected_delta) {}
