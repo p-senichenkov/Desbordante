@@ -44,7 +44,7 @@ using namespace pac::model;
 constexpr static auto kThreshold = 1e-3;
 
 constexpr static auto kDeltaThreshold = 0.1;
-constexpr static auto kHistogramMultiplierValue = 10;
+constexpr static auto kHistogramMultiplierValue = 100;
 
 struct EpsilonDelta {
     double epsilon;
