@@ -35,7 +35,7 @@ boost::any OptToAny(std::optional<T>&& opt) {
 
 void SanityCheck(model::UCCPAC const& pac) {
     if (std::isnan(pac.GetEpsilon()) || pac.GetEpsilon() < 0 || !std::isfinite(pac.GetEpsilon())) {
-        throw std::runtime_error("Epsilon must be in [0, ∞], got " +
+        throw std::runtime_error("Epsilon must be in [0, ∞), got " +
                                  std::to_string(pac.GetEpsilon()));
     }
     if (std::isnan(pac.GetDelta()) || pac.GetDelta() < 0 || pac.GetDelta() > 1) {
@@ -68,20 +68,24 @@ AccuracyTest MakeUCCPACVerifierAccuracyTest(algos::StdParamsMap&& params) {
     };
 }
 
+struct UCCPACAccuracyTestOptions {
+    std::optional<double> max_delta = std::nullopt;
+    std::optional<double> min_epsilon = std::nullopt;
+    std::optional<double> max_epsilon = std::nullopt;
+    config::CustomVectorMetricOptionType&& metric = nullptr;
+};
+
 AccuracyTest UCCPACAccuracyTest(CSVConfig const& csv_config, config::IndicesType&& column_indices,
-                                std::optional<double> max_delta = std::nullopt,
-                                std::optional<double> min_epsilon = std::nullopt,
-                                std::optional<double> max_epsilon = std::nullopt,
-                                config::CustomVectorMetricOptionType&& metric = nullptr) {
+                                UCCPACAccuracyTestOptions&& options = {}) {
     using namespace config::names;
 
     return MakeUCCPACVerifierAccuracyTest({
             {kCsvConfig, csv_config},
             {kColumnIndices, std::move(column_indices)},
-            {kMaxDelta, OptToAny(std::move(max_delta))},
-            {kMinEpsilon, OptToAny(std::move(min_epsilon))},
-            {kMaxEpsilon, OptToAny(std::move(max_epsilon))},
-            {kMetric, std::move(metric)},
+            {kMaxDelta, OptToAny(std::move(options.max_delta))},
+            {kMinEpsilon, OptToAny(std::move(options.min_epsilon))},
+            {kMaxEpsilon, OptToAny(std::move(options.max_epsilon))},
+            {kMetric, std::move(options.metric)},
     });
 }
 
@@ -131,30 +135,43 @@ void RegisterUCCPACRefinementAccuracyTests(AccuracyTestRunner& runner) {
                 return col1_dist * col2_dist;
             });
 
-    runner.Register("Refinement-0", UCCPACAccuracyTest(kMetricMovies, {2}));
-    runner.Register("Refinement-1", UCCPACAccuracyTest(kMetricCoords, {2, 3}));
-    runner.Register("Refinement-2", UCCPACAccuracyTest(kMarineUrchins, {1, 2}, 0.8, std::nullopt,
-                                                       std::nullopt, std::move(urchins_metric)));
+    runner.Register("Refinement-0", UCCPACAccuracyTest(kMetricMovies, {2}, {.max_delta = 0.5}));
+    runner.Register("Refinement-1", UCCPACAccuracyTest(kMetricCoords, {2, 3}, {.max_delta = 0.7}));
+    runner.Register("Refinement-2",
+                    UCCPACAccuracyTest(kMarineUrchins, {1, 2},
+                                       {.max_delta = 0.8, .metric = std::move(urchins_metric)}));
 }
 
-AccuracyTest MetricCoordsBounds(std::optional<double> max_delta,
-                                std::optional<double> min_eps = std::nullopt,
-                                std::optional<double> max_eps = std::nullopt) {
-    return UCCPACAccuracyTest(kMetricCoords, {2, 3}, std::move(max_delta), std::move(min_eps),
-                              std::move(max_eps));
+struct MetricCoordsBoundsOptions {
+    std::optional<double> max_delta;
+    std::optional<double> min_eps = std::nullopt;
+    std::optional<double> max_eps = std::nullopt;
+};
+
+AccuracyTest MetricCoordsBounds(MetricCoordsBoundsOptions&& options = {}) {
+    return UCCPACAccuracyTest(kMetricCoords, {2, 3},
+                              {.max_delta = std::move(options.max_delta),
+                               .min_epsilon = std::move(options.min_eps),
+                               .max_epsilon = std::move(options.max_eps)});
 }
 
 // Tests from ParamethrizedRefinement unit-test suite
 void RegisterUCCPACParamethrizedRefinementAccuracyTests(AccuracyTestRunner& runner) {
-    runner.Register("ParamethrizedRefinement-min-max-eps", MetricCoordsBounds(1, 50, 180));
-    runner.Register("ParamethrizedRefinement-max-eps", MetricCoordsBounds(1, std::nullopt, 180));
-    runner.Register("ParamethrizedRefinement-min-eps", MetricCoordsBounds(1, 175));
-    runner.Register("ParamethrizedRefinement-min-eps-2", MetricCoordsBounds(1, 125));
-    runner.Register("ParamethrizedRefinement-max-delta", MetricCoordsBounds(0.6));
-    runner.Register("ParamethrizedRefinement-min-eps-max-delta", MetricCoordsBounds(0.777, 50));
+    runner.Register("ParamethrizedRefinement-min-max-eps",
+                    MetricCoordsBounds({.max_delta = 1, .min_eps = 50, .max_eps = 180}));
+    runner.Register("ParamethrizedRefinement-max-eps",
+                    MetricCoordsBounds({.max_delta = 1, .max_eps = 180}));
+    runner.Register("ParamethrizedRefinement-min-eps",
+                    MetricCoordsBounds({.max_delta = 1, .min_eps = 175}));
+    runner.Register("ParamethrizedRefinement-min-eps-2",
+                    MetricCoordsBounds({.max_delta = 1, .min_eps = 125}));
+    runner.Register("ParamethrizedRefinement-max-delta", MetricCoordsBounds({.max_delta = 0.6}));
+    runner.Register("ParamethrizedRefinement-min-eps-max-delta",
+                    MetricCoordsBounds({.max_delta = 0.777, .min_eps = 50}));
     runner.Register("ParamethrizedRefinement-max-eps-max-delta",
-                    MetricCoordsBounds(0.7, std::nullopt, 110));
-    runner.Register("ParamethrizedRefinement-all-bounds", MetricCoordsBounds(0.75, 50, 110));
+                    MetricCoordsBounds({.max_delta = 0.7, .max_eps = 110}));
+    runner.Register("ParamethrizedRefinement-all-bounds",
+                    MetricCoordsBounds({.max_delta = 0.75, .min_eps = 50, .max_eps = 110}));
 }
 
 // Tests from Validation unit-test suite
