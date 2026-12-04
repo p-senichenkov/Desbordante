@@ -1,7 +1,6 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
-#include <cstddef>
 #include <cstdlib>
 #include <iterator>
 #include <limits>
@@ -45,7 +44,7 @@ using namespace config::names;
 using namespace pac::model;
 
 constexpr static auto kThreshold = 1e-3;
-constexpr static auto kDefaultHistogramMultiplier = 1000u;
+constexpr static auto kDefaultHistogramMultiplier = 100u;
 
 void RunUCCPACVerifierTest(algos::StdParamsMap params, double exp_epsilon, double exp_delta,
                            algos::StdParamsMap const& extra_params = {}) {
