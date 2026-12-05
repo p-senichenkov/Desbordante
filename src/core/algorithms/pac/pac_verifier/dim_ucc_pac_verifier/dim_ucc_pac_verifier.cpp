@@ -54,9 +54,8 @@ void DimUCCPACVerifier::ExecuteInternal() {
     switch (mode) {
         case PACValidationMode::kFindPac:
             LOG_DEBUG(
-                    "Common PAC verifier options: mode: Find PAC, delta: [0, {}], eps: [{}, {}], "
-                    "delta steps: {}",
-                    max_delta_, min_epsilon_, max_epsilon_, delta_steps_);
+                    "Common PAC verifier options: mode: Find PAC, delta: [0, {}], eps: [{}, {}], ",
+                    max_delta_, min_epsilon_, max_epsilon_);
             eps_delta = FindPAC();
             break;
         case PACValidationMode::kFindEpsilon:
@@ -118,8 +117,6 @@ DimUCCPACVerifier::DimUCCPACVerifier() {
 
     auto get_min_epsilon = [this]() { return min_epsilon_; };
     auto get_max_epsilon = [this]() { return max_epsilon_; };
-    auto get_min_delta = []() { return 0; };
-    auto get_max_delta = [this]() { return max_delta_; };
 
     // Execute options
     RegisterOption(PACValidationModeOption(
@@ -129,9 +126,7 @@ DimUCCPACVerifier::DimUCCPACVerifier() {
     RegisterOption(kMinEpsilonOption(&min_epsilon_).SetConditionalOpts({{nullptr, {kMaxEpsilon}}}));
     RegisterOption(MaxEpsilonOption(get_min_epsilon)(&max_epsilon_)
                            .SetConditionalOpts({{nullptr, {kMaxDelta}}}));
-    RegisterOption(MaxDeltaOption(get_min_epsilon, get_max_epsilon)(&max_delta_)
-                           .SetConditionalOpts({{nullptr, {kDeltaSteps}}}));
-    RegisterOption(DeltaStepsOption(get_min_delta, get_max_delta)(&delta_steps_));
+    RegisterOption(MaxDeltaOption(get_min_epsilon, get_max_epsilon)(&max_delta_));
     RegisterOption(kDiagonalThresholdOption(&diagonal_threshold_));
 
     RegisterOption(kEpsilonOption(&epsilon_));

@@ -46,9 +46,8 @@ double HistogramUCCPACVerifier::GetHistogramUpperBoundApprox() const {
 
 void HistogramUCCPACVerifier::BuildHistogram() {
     double upper_bound = max_epsilon_ > 0 ? max_epsilon_ : GetHistogramUpperBound();
-    std::size_t histogram_buckets = delta_steps_ * histogram_bucket_count_multiplier_;
-    LOG_DEBUG("Histogram bounds: [{}, {}], {} buckets", 0, max_epsilon_, histogram_buckets);
-    histogram_ = utils::Histogram(histogram_buckets, min_epsilon_, upper_bound);
+    LOG_DEBUG("Histogram bounds: [{}, {}], {} buckets", 0, max_epsilon_, histogram_bucket_count_);
+    histogram_ = utils::Histogram(histogram_bucket_count_, min_epsilon_, upper_bound);
 
     real_max_distance_ = 0;
     for (std::size_t i = 0; i < tuples_.size() - 1; ++i) {
@@ -199,7 +198,7 @@ EpsilonDelta HistogramUCCPACVerifier::FindDelta() {
 HistogramUCCPACVerifier::HistogramUCCPACVerifier() {
     DESBORDANTE_OPTION_USING;
 
-    RegisterOption(Option{&histogram_bucket_count_multiplier_, kHistogramMultiplier,
-                          kDHistogramMultiplier, 1u});
-    MakeOptionsAvailable({kHistogramMultiplier});
+    RegisterOption(Option{&histogram_bucket_count_, kHistogramBucketCount, kDHistgoramBucketCount,
+                          kDefaultHistogramBucketCount});
+    MakeOptionsAvailable({kHistogramBucketCount});
 }

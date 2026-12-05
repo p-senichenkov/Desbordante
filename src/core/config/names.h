@@ -132,7 +132,7 @@ constexpr auto kMinDelta = "min_delta";
 constexpr auto kMaxEpsilon = "max_epsilon";
 constexpr auto kMinEpsilon = "min_epsilon";
 constexpr auto kPacValidationMode = "mode";
-constexpr auto kHistogramMultiplier = "histogram_multiplier";
+constexpr auto kHistogramBucketCount = "histogram_bucket_count";
 // Pyro
 constexpr auto kCustomRandom = "custom_random_seed";
 // Spider

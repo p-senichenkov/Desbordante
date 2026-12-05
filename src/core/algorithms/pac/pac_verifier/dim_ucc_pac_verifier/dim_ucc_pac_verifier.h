@@ -41,7 +41,6 @@ protected:
     double min_epsilon_;
     double max_epsilon_;
     double max_delta_;
-    unsigned long delta_steps_;
 
     // Find epsilon mode
     double delta_;

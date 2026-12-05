@@ -10,8 +10,8 @@
 namespace algos::pac_verifier {
 class HistogramUCCPACVerifier final : public DimUCCPACVerifier {
 private:
-    // Histogram bucket count is delta_steps * histogram_bucket_count_multiplier_
-    unsigned histogram_bucket_count_multiplier_;
+    constexpr static unsigned kDefaultHistogramBucketCount = 1000;
+    unsigned histogram_bucket_count_;
 
     utils::Histogram histogram_;
     // TODO: Don't think it's so necessary
