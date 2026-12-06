@@ -5,8 +5,9 @@
 
 #include "core/algorithms/algo_factory.h"
 #include "core/algorithms/pac/model/idomain.h"
+#include "core/algorithms/pac/pac_verifier/dim_ucc_pac_verifier/histogram_ucc_pac_verifier.h"
 #include "core/algorithms/pac/pac_verifier/domain_pac_verifier/domain_pac_verifier.h"
-#include "core/algorithms/pac/pac_verifier/fd_pac_verifier/fd_pac_verifier.h"
+// #include "core/algorithms/pac/pac_verifier/fd_pac_verifier/fd_pac_verifier.h"
 #include "core/algorithms/pac/pac_verifier/ucc_pac_verifier/ucc_pac_verifier.h"
 #include "core/config/indices/type.h"
 #include "core/config/names.h"
@@ -24,16 +25,24 @@ void DomainPACVerifierMemory(CSVConfig const& input_table, config::IndicesType&&
     MeasuredRun<algos::pac_verifier::DomainPACVerifier>(options);
 }
 
-void FDPACVerifierMemory(CSVConfig const& input_table, config::IndicesType&& lhs_indices,
-                         config::IndicesType&& rhs_indices) {
-    algos::StdParamsMap options{{kCsvConfig, input_table},
-                                {kLhsIndices, std::move(lhs_indices)},
-                                {kRhsIndices, std::move(rhs_indices)}};
-    MeasuredRun<algos::pac_verifier::FDPACVerifier>(options);
-}
+// void FDPACVerifierMemory(CSVConfig const& input_table, config::IndicesType&& lhs_indices,
+//                          config::IndicesType&& rhs_indices) {
+//     algos::StdParamsMap options{{kCsvConfig, input_table},
+//                                 {kLhsIndices, std::move(lhs_indices)},
+//                                 {kRhsIndices, std::move(rhs_indices)}};
+//     MeasuredRun<algos::pac_verifier::FDPACVerifier>(options);
+// }
 
 void UCCPACVerifierMemory(CSVConfig const& input_table, config::IndicesType&& indices) {
     algos::StdParamsMap options{{kCsvConfig, input_table}, {kColumnIndices, std::move(indices)}};
     MeasuredRun<algos::pac_verifier::UCCPACVerifier>(options);
+}
+
+void HistogramUCCPACVerifierMemory(CSVConfig const& input_table, unsigned histogram_bucket_count,
+                                   config::IndicesType&& indices) {
+    algos::StdParamsMap options{{kCsvConfig, input_table},
+                                {kColumnIndices, std::move(indices)},
+                                {kHistogramBucketCount, histogram_bucket_count}};
+    MeasuredRun<algos::pac_verifier::HistogramUCCPACVerifier>(options);
 }
 }  // namespace memory
