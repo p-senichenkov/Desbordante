@@ -12,5 +12,6 @@ target_link_libraries(
             Boost::program_options
             magic_enum::magic_enum
             spdlog::spdlog_header_only
+            gtest
 )
 add_dependencies(${NAME} Desbordante.zip.datasets)
