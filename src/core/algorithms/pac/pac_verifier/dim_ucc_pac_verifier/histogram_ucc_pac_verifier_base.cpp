@@ -1,4 +1,4 @@
-#include "histogram_ucc_pac_verifier.h"
+#include "histogram_ucc_pac_verifier_base.h"
 
 #include <algorithm>
 #include <cassert>
@@ -18,33 +18,7 @@
 
 using namespace algos::pac_verifier;
 
-double HistogramUCCPACVerifier::GetHistogramUpperBound() const {
-    // TODO: This may be implemented much more effectively (though approximately)
-    double max_dist = 0;
-    for (std::size_t i = 0; i < tuples_.size() - 1; ++i) {
-        for (std::size_t j = i + 1; j < tuples_.size(); ++j) {
-            auto dist = (*metric_)(tuples_[i], tuples_[j]);
-            max_dist = std::max(max_dist, dist);
-        }
-    }
-    return max_dist;
-}
-
-double HistogramUCCPACVerifier::GetHistogramUpperBoundApprox() const {
-    // d(first, tuples[i]) + d(tuples[i], tuples[j]) >= d(first, tuples[j])
-    // d(tuples[i], tuples[j]) <= 2 * max{d(first, tuples[i]), d(first, tuples[j])}
-    double max_dist_single_dim = 0;
-    auto const& first = tuples_.front();
-    for (auto it = std::next(tuples_.begin()); it != tuples_.end(); ++it) {
-        auto dist = (*metric_)(first, *it);
-        // TODO: We can store real max distance for each bucket for relatively no cost
-        // Should experiment with this
-        max_dist_single_dim = std::max(max_dist_single_dim, dist);
-    }
-    return max_dist_single_dim * 2;
-}
-
-void HistogramUCCPACVerifier::BuildHistogram() {
+void HistogramUCCPACVerifierBase::BuildHistogram() {
     double upper_bound = max_epsilon_ > 0 ? max_epsilon_ : GetHistogramUpperBound();
     LOG_DEBUG("Histogram bounds: [{}, {}], {} buckets", 0, max_epsilon_, histogram_bucket_count_);
     histogram_ = utils::Histogram(histogram_bucket_count_, min_epsilon_, upper_bound);
@@ -68,7 +42,7 @@ void HistogramUCCPACVerifier::BuildHistogram() {
               zero_dist_pairs_);
 }
 
-std::vector<EpsilonDelta> HistogramUCCPACVerifier::CalculateEmpiricalProbabilities() {
+std::vector<EpsilonDelta> HistogramUCCPACVerifierBase::CalculateEmpiricalProbabilities() {
     std::vector<EpsilonDelta> result;
     auto buckets = histogram_.Buckets();
 
@@ -110,12 +84,12 @@ std::vector<EpsilonDelta> HistogramUCCPACVerifier::CalculateEmpiricalProbabiliti
 }
 
 // We don't have complex calculations with Greek letters now -- just explicitly count all pairs
-double HistogramUCCPACVerifier::GetNumPairs(double delta) const {
+double HistogramUCCPACVerifierBase::GetNumPairs(double delta) const {
     assert(0 <= delta && delta <= 1);
     return delta * total_pairs_;
 }
 
-double HistogramUCCPACVerifier::GetDelta(std::size_t num_pairs) const {
+double HistogramUCCPACVerifierBase::GetDelta(std::size_t num_pairs) const {
     assert(num_pairs <= total_pairs_);
 
     double delta = static_cast<double>(num_pairs) / total_pairs_;
@@ -123,7 +97,7 @@ double HistogramUCCPACVerifier::GetDelta(std::size_t num_pairs) const {
     return delta;
 }
 
-EpsilonDelta HistogramUCCPACVerifier::GetEpsilonDeltaForEpsilon(double epsilon) const {
+EpsilonDelta HistogramUCCPACVerifierBase::GetEpsilonDeltaForEpsilon(double epsilon) const {
     assert(cached_ecdf_);
 
     auto [_, upper_bound, elem_count] = cached_ecdf_->Get(epsilon);
@@ -139,7 +113,7 @@ EpsilonDelta HistogramUCCPACVerifier::GetEpsilonDeltaForEpsilon(double epsilon) 
     return {upper_bound, delta};
 }
 
-EpsilonDelta HistogramUCCPACVerifier::FindPAC() {
+EpsilonDelta HistogramUCCPACVerifierBase::FindPAC() {
     BuildHistogram();
     LOG_TRACE("Histogram: {}", histogram_.ToString());
 
@@ -153,7 +127,7 @@ EpsilonDelta HistogramUCCPACVerifier::FindPAC() {
     return pac_man.FindEpsilonDelta(std::move(emp_probabilities));
 }
 
-EpsilonDelta HistogramUCCPACVerifier::FindEpsilon() {
+EpsilonDelta HistogramUCCPACVerifierBase::FindEpsilon() {
     std::size_t total_needed_pairs = std::ceil(GetNumPairs(delta_));
     // needed_pairs is total_needed_pairs \cap lower triangle
     // All next computations are performed only on the lower triangle
@@ -172,7 +146,7 @@ EpsilonDelta HistogramUCCPACVerifier::FindEpsilon() {
     return {distances[needed_pairs], delta_};
 }
 
-EpsilonDelta HistogramUCCPACVerifier::FindDelta() {
+EpsilonDelta HistogramUCCPACVerifierBase::FindDelta() {
     if (!std::isfinite(epsilon_)) {
         double max_dist = 0;
         for (std::size_t i = 0; i < tuples_.size() - 1; ++i) {
@@ -195,7 +169,7 @@ EpsilonDelta HistogramUCCPACVerifier::FindDelta() {
     return {epsilon_, GetDelta(lower_count)};
 }
 
-HistogramUCCPACVerifier::HistogramUCCPACVerifier() {
+HistogramUCCPACVerifierBase::HistogramUCCPACVerifierBase() {
     DESBORDANTE_OPTION_USING;
 
     RegisterOption(Option{&histogram_bucket_count_, kHistogramBucketCount, kDHistgoramBucketCount,

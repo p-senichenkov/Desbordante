@@ -1,6 +1,6 @@
 set(NAME pac.verifier.dim_ucc_pac_verifier)
 desbordante_add_lib(NAME)
-target_sources(${NAME} PRIVATE dim_ucc_pac_verifier.cpp histogram_ucc_pac_verifier.cpp)
+target_sources(${NAME} PRIVATE dim_ucc_pac_verifier.cpp histogram_ucc_pac_verifier_base.cpp)
 target_link_libraries(
     ${NAME}
     PUBLIC ${DESBORDANTE_PREFIX}::config ${DESBORDANTE_PREFIX}::model::types
