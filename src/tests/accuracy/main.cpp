@@ -54,7 +54,7 @@ int main(int argc, char** argv) {
     AccuracyCLI cli;
     cli.Parse(argc, argv);
 
-    accuracy::AccuracyTestRunner runner;
+    accuracy::AccuracyTestRunner runner{accuracy::ucc_pac::kBaselineName};
     accuracy::RegisterUCCPACAccuracyTests(runner);
 
     auto results = runner.RunAll(cli.N());

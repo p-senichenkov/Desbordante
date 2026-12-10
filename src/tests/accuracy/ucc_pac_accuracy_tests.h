@@ -9,8 +9,10 @@
 #include <vector>
 
 #include "core/algorithms/algo_factory.h"
+#include "core/algorithms/pac/pac_verifier/dim_ucc_pac_verifier/approximate_histogram_ucc_pac_verifier.h"
 #include "core/algorithms/pac/pac_verifier/dim_ucc_pac_verifier/histogram_ucc_pac_verifier.h"
 #include "core/algorithms/pac/pac_verifier/ucc_pac_verifier/ucc_pac_verifier.h"
+#include "core/algorithms/pac/pac_verifier/util/pac_verifier_utils.h"
 #include "core/algorithms/pac/pac_verifier/util/validation_mode.h"
 #include "core/algorithms/pac/ucc_pac.h"
 #include "core/config/names.h"
@@ -21,8 +23,10 @@
 namespace accuracy {
 namespace ucc_pac {
 
-using BaselineAlgo = algos::pac_verifier::UCCPACVerifier;
-using TestedAlgo = algos::pac_verifier::HistogramUCCPACVerifier;
+constexpr static auto kBaselineName = "UCC PAC verifier";
+constexpr static auto kHistogramName = "Histogram UCC PAC verifier";
+constexpr static auto kApproximateHistogramName = "Approximate histogram UCC PAC verifier";
+
 constexpr static auto kNumericOption = config::names::kHistogramBucketCount;
 using NumericOptionType = unsigned;
 
@@ -37,7 +41,7 @@ void SanityCheck(model::UCCPAC const& pac) {
 }
 
 template <typename Algo>
-std::pair<double, double> Execute(algos::StdParamsMap const& params) {
+algos::pac_verifier::EpsilonDelta Execute(algos::StdParamsMap const& params) {
     auto algo = algos::CreateAndLoadAlgorithm<Algo>(params);
     algo->Execute();
     auto const& pac = algo->GetPAC();
@@ -45,14 +49,18 @@ std::pair<double, double> Execute(algos::StdParamsMap const& params) {
     return {pac.GetEpsilon(), pac.GetDelta()};
 }
 
-EpsilonDeltaError RunUCCPACVerifiers(algos::StdParamsMap&& params, std::size_t numeric) {
-    auto [baseline_eps, baseline_delta] = Execute<BaselineAlgo>(params);
+EpsilonDeltaResult RunUCCPACVerifiers(algos::StdParamsMap&& params, std::size_t numeric) {
+    auto baseline = Execute<algos::pac_verifier::UCCPACVerifier>(params);
 
     params[kNumericOption] = static_cast<NumericOptionType>(numeric);
-    auto [actual_eps, actual_delta] = Execute<TestedAlgo>(params);
+    auto histogram = Execute<algos::pac_verifier::HistogramUCCPACVerifier>(params);
 
-    return {.epsilon = {.baseline = baseline_eps, .actual = actual_eps},
-            .delta = {.baseline = baseline_delta, .actual = actual_delta}};
+    auto approx_histogram =
+            Execute<algos::pac_verifier::ApproximateHistogramUCCPACVerifier>(params);
+
+    return {{kBaselineName, baseline},
+            {kHistogramName, histogram},
+            {kApproximateHistogramName, approx_histogram}};
 }
 
 AccuracyTest MakeUCCPACVerifierAccuracyTest(algos::StdParamsMap&& params) {
