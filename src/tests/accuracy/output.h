@@ -1,58 +1,66 @@
 #pragma once
 
 #include <cstddef>
-#include <filesystem>
 #include <fstream>
 #include <string>
-#include <string_view>
-#include <unordered_map>
-#include <utility>
 
-#include <boost/json/object.hpp>
 #include <boost/json/src.hpp>
 
+#include "core/algorithms/pac/pac_verifier/util/pac_verifier_utils.h"
 #include "tests/accuracy/epsilon_delta_error.h"
 
 /*
 Output format:
 {
-    "n": {
-        "name": {
-            "epsilon": {"baseline": float, "actual": float},
-            "delta": {"baseline": float, "actual": float}
+    "results": {
+        "<n>": {
+            "<test-name>": {
+                "<algo>": {"epsilon": float, "delta": float},
+                ...
+            },
+            ...
         },
         ...
     },
-    ...
+    "baseline_algo": string
 }
 */
 
 namespace accuracy {
 namespace detail {
-inline boost::json::object SaveError(Error const& error) {
-    return {{"baseline", error.baseline}, {"actual", error.actual}};
+inline boost::json::object Serialize(algos::pac_verifier::EpsilonDelta const& eps_delta) {
+    return {{"epsilon", eps_delta.epsilon}, {"delta", eps_delta.delta}};
 }
 
-inline boost::json::object SaveError(EpsilonDeltaError const& error) {
-    return {{"epsilon", SaveError(error.epsilon)}, {"delta", SaveError(error.delta)}};
+inline boost::json::object Serialize(EpsilonDeltaResult const& eps_delta_res) {
+    boost::json::object obj;
+    for (auto const& [algo, eps_delta] : eps_delta_res) {
+        obj[algo] = Serialize(eps_delta);
+    }
+    return obj;
+}
+
+inline boost::json::object Serialize(TestResultsSingleNumeric const& single_numeric) {
+    boost::json::object obj;
+    for (auto const& [test_name, res] : single_numeric) {
+        obj[test_name] = Serialize(res);
+    }
+    return obj;
+}
+
+inline boost::json::object Serialize(AccuracyResults const& results) {
+    boost::json::object obj;
+    boost::json::object results_obj;
+    for (auto const& [n, res] : results.results) {
+        results_obj[std::to_string(n)] = Serialize(res);
+    }
+    obj["results"] = results_obj;
+    obj["baseline_algo"] = results.baseline_algo;
+    return obj;
 }
 }  // namespace detail
 
-inline void Save(
-        std::unordered_map<std::size_t, std::unordered_map<std::string, EpsilonDeltaError>> results,
-        std::string_view const& filename) {
-    boost::json::object top_level_object;
-
-    for (auto const& [n, n_results] : results) {
-        boost::json::object n_object;
-        for (auto const& [name, result] : n_results) {
-            n_object[name] = detail::SaveError(result);
-        }
-        top_level_object[std::to_string(n)] = std::move(n_object);
-    }
-
-    std::filesystem::path output_path{filename};
-    std::ofstream output{output_path};
-    output << top_level_object << '\n';
+inline void Save(AccuracyResults const& results, std::string const& filename) {
+    std::ofstream{filename} << detail::Serialize(results) << '\n';
 }
 }  // namespace accuracy
