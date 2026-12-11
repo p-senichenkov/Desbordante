@@ -5,7 +5,7 @@
 
 #include "core/algorithms/algo_factory.h"
 #include "core/algorithms/pac/model/idomain.h"
-#include "core/algorithms/pac/pac_verifier/dim_ucc_pac_verifier/histogram_ucc_pac_verifier.h"
+#include "core/algorithms/pac/pac_verifier/dim_ucc_pac_verifier/approximate_histogram_ucc_pac_verifier.h"
 #include "core/algorithms/pac/pac_verifier/domain_pac_verifier/domain_pac_verifier.h"
 // #include "core/algorithms/pac/pac_verifier/fd_pac_verifier/fd_pac_verifier.h"
 #include "core/algorithms/pac/pac_verifier/ucc_pac_verifier/ucc_pac_verifier.h"
@@ -43,6 +43,7 @@ void HistogramUCCPACVerifierMemory(CSVConfig const& input_table, unsigned histog
     algos::StdParamsMap options{{kCsvConfig, input_table},
                                 {kColumnIndices, std::move(indices)},
                                 {kHistogramBucketCount, histogram_bucket_count}};
-    MeasuredRun<algos::pac_verifier::HistogramUCCPACVerifier>(options);
+    // MeasuredRun<algos::pac_verifier::HistogramUCCPACVerifier>(options);
+    MeasuredRun<algos::pac_verifier::ApproximateHistogramUCCPACVerifier>(options);
 }
 }  // namespace memory
