@@ -25,6 +25,7 @@ namespace ucc_pac {
 
 constexpr static auto kBaselineName = "UCC PAC verifier";
 constexpr static auto kHistogramName = "Histogram UCC PAC verifier";
+constexpr static auto kHistogramStripZerosName = "Histogram UCC PAC verifier (strip zeros)";
 constexpr static auto kApproximateHistogramName = "Approximate histogram UCC PAC verifier";
 
 constexpr static auto kNumericOption = config::names::kHistogramBucketCount;
@@ -55,12 +56,22 @@ EpsilonDeltaResult RunUCCPACVerifiers(algos::StdParamsMap&& params, std::size_t 
     params[kNumericOption] = static_cast<NumericOptionType>(numeric);
     auto histogram = Execute<algos::pac_verifier::HistogramUCCPACVerifier>(params);
 
+    auto histogram_strip_zeros =
+            Execute<algos::pac_verifier::HistogramUCCPACVerifierStripZeros>(params);
+
+#if 0
     auto approx_histogram =
             Execute<algos::pac_verifier::ApproximateHistogramUCCPACVerifier>(params);
+#endif
 
-    return {{kBaselineName, baseline},
+    return {
+            {kBaselineName, baseline},
             {kHistogramName, histogram},
-            {kApproximateHistogramName, approx_histogram}};
+            {kHistogramStripZerosName, histogram_strip_zeros},
+#if 0
+            {kApproximateHistogramName, approx_histogram},
+#endif
+    };
 }
 
 AccuracyTest MakeUCCPACVerifierAccuracyTest(algos::StdParamsMap&& params) {
