@@ -62,6 +62,17 @@ public:
         assert(std::ranges::is_sorted(bucket_bounds_));
     }
 
+    BucketStorage(std::vector<DetailedBucket> detailed_buckets) {
+        assert(!detailed_buckets.empty());
+
+        buckets_.reserve(detailed_buckets.size());
+        bucket_bounds_.reserve(detailed_buckets.size() - 1);
+        std::ranges::transform(detailed_buckets, std::back_inserter(buckets_),
+                               &DetailedBucket::elem_count);
+        std::ranges::transform(detailed_buckets.begin(), std::prev(detailed_buckets.end()),
+                               std::back_inserter(bucket_bounds_), &DetailedBucket::upper_bound);
+    }
+
     std::vector<std::size_t>& ElemCounts() {
         return buckets_;
     }
@@ -93,6 +104,52 @@ public:
 
     void Add(double val, std::size_t elem_count) {
         buckets_[FindBucket(val)] += elem_count;
+    }
+
+#if 0
+    BucketStorage StripZeros() const {
+        assert(!buckets_.empty());
+
+        std::vector<double> new_bucket_bounds;
+        std::vector<std::size_t> new_buckets;
+
+        for (std::size_t i = 0; i < buckets_.size(); ++i) {
+            bool is_last_bucket = i == buckets_.size() - 1;
+            if (buckets_[i] > 0) {
+                new_buckets.push_back(buckets_[i]);
+                if (!is_last_bucket) {
+                    new_bucket_bounds.push_back(bucket_bounds_[i]);
+                }
+            } else {
+                if (!new_buckets.empty() && new_buckets.back() == 0) {
+                    if (!is_last_bucket) {
+                        new_bucket_bounds.back() = new_bucket_bounds[i];
+                    }
+                } else {
+                    new_buckets.push_back(buckets_[i]);
+                    if (!is_last_bucket) {
+                        new_bucket_bounds.push_back(bucket_bounds_[i]);
+                    }
+                }
+            }
+        }
+        if (new_buckets == std::vector<std::size_t>{0}) {
+            // Multiple zero buckets may give extra zero in bucket_boudns
+            // TODO: Looks fragile
+            return BucketStorage{{}, {0}};
+        }
+        if (new_buckets.empty()) {
+            return BucketStorage{{}, {0}};
+        }
+        return BucketStorage{std::move(new_bucket_bounds), std::move(new_buckets)};
+    }
+#endif
+
+    BucketStorage StripZeros() const {
+        // I can't get direct version working, so I'll make a temporary crutch just to check
+        // accuracy
+        // TODO: Fix direct version
+        return BucketStorage{StrippedBuckets()};
     }
 
     std::vector<Bucket> GetBuckets() const {
@@ -127,10 +184,13 @@ class Histogram {
 private:
     detail::BucketStorage storage_;
 
+    bool strip_zeros_;
+
 public:
     Histogram() = default;
 
-    Histogram(std::size_t bucket_count, double min, double max) {
+    Histogram(std::size_t bucket_count, double min, double max, bool strip_zeros = false)
+        : strip_zeros_(strip_zeros) {
         // Lower and upper bounds are explicit (i. e. N = bucket_count + 2)
         assert(bucket_count >= 1);
         std::vector<double> bucket_bounds(bucket_count);
@@ -140,13 +200,16 @@ public:
         }
 
         storage_ = detail::BucketStorage{std::move(bucket_bounds)};
-
-        // FIXME: We have (-inf 0 0]  (0 89 0]  (0 0 77.84] ...
-        // for test ParametrizedRefinement-7
     }
 
     void Record(double val, std::size_t count = 1) {
         storage_.Add(val, count);
+    }
+
+    void Finalize() {
+        if (strip_zeros_) {
+            storage_ = storage_.StripZeros();
+        }
     }
 
     detail::DetailedBucket Get(double val) const {

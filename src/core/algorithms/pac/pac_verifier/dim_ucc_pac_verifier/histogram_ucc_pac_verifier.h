@@ -3,7 +3,8 @@
 #include "core/algorithms/pac/pac_verifier/dim_ucc_pac_verifier/histogram_ucc_pac_verifier_base.h"
 
 namespace algos::pac_verifier {
-class HistogramUCCPACVerifier final : public HistogramUCCPACVerifierBase {
+namespace detail {
+class HistogramUCCPACVerifierImpl : public HistogramUCCPACVerifierBase {
 private:
     double GetHistogramUpperBound() const override {
         double max_dist = 0;
@@ -14,6 +15,19 @@ private:
             }
         }
         return max_dist;
+    }
+};
+}  // namespace detail
+
+class HistogramUCCPACVerifier final : public detail::HistogramUCCPACVerifierImpl {
+    bool StripZeros() const override {
+        return false;
+    }
+};
+
+class HistogramUCCPACVerifierStripZeros final : public detail::HistogramUCCPACVerifierImpl {
+    bool StripZeros() const override {
+        return true;
     }
 };
 }  // namespace algos::pac_verifier

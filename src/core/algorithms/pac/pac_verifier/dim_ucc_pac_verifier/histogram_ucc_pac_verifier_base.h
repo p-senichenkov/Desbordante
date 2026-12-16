@@ -51,6 +51,10 @@ protected:
     // Maybe we could optimize things a little without this assumption, but I'm not sure
     virtual double GetHistogramUpperBound() const = 0;
 
+    virtual bool StripZeros() const {
+        return false;
+    }
+
 public:
     HistogramUCCPACVerifierBase();
 };

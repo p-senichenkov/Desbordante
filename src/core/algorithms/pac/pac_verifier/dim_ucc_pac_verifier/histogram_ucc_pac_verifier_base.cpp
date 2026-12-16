@@ -21,7 +21,7 @@ using namespace algos::pac_verifier;
 void HistogramUCCPACVerifierBase::BuildHistogram() {
     double upper_bound = max_epsilon_ > 0 ? max_epsilon_ : GetHistogramUpperBound();
     LOG_DEBUG("Histogram bounds: [{}, {}], {} buckets", 0, max_epsilon_, histogram_bucket_count_);
-    histogram_ = utils::Histogram(histogram_bucket_count_, min_epsilon_, upper_bound);
+    histogram_ = utils::Histogram(histogram_bucket_count_, min_epsilon_, upper_bound, StripZeros());
 
     real_max_distance_ = 0;
     for (std::size_t i = 0; i < tuples_.size() - 1; ++i) {
@@ -40,6 +40,8 @@ void HistogramUCCPACVerifierBase::BuildHistogram() {
     zero_dist_pairs_ += tuples_.size();
     LOG_DEBUG("Real max distance: {}, zero distance pairs: {}", real_max_distance_,
               zero_dist_pairs_);
+
+    histogram_.Finalize();
 }
 
 std::vector<EpsilonDelta> HistogramUCCPACVerifierBase::CalculateEmpiricalProbabilities() {
