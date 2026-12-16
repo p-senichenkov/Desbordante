@@ -57,6 +57,7 @@ std::vector<EpsilonDelta> HistogramUCCPACVerifierBase::CalculateEmpiricalProbabi
     ecdf.reserve(buckets.size());
     bucket_upper_bounds.reserve(buckets.size());
     std::size_t running_total = 0;
+    double prev_upper_bound = 0;
     for (auto const& bucket : buckets) {
         running_total += bucket.elem_count;
         ecdf.push_back(running_total);
@@ -67,6 +68,10 @@ std::vector<EpsilonDelta> HistogramUCCPACVerifierBase::CalculateEmpiricalProbabi
             break;
         }
         auto epsilon = bucket.upper_bound;
+        if (bucket.elem_count == 0) {
+            epsilon = prev_upper_bound;
+        }
+        prev_upper_bound = bucket.upper_bound;
         result.emplace_back(epsilon, delta);
     }
     if (bucket_upper_bounds.empty()) {
