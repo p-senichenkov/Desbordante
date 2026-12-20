@@ -38,12 +38,12 @@ void UCCPACVerifierMemory(CSVConfig const& input_table, config::IndicesType&& in
     MeasuredRun<algos::pac_verifier::UCCPACVerifier>(options);
 }
 
-void HistogramUCCPACVerifierMemory(CSVConfig const& input_table, unsigned histogram_bucket_count,
-                                   config::IndicesType&& indices) {
-    algos::StdParamsMap options{{kCsvConfig, input_table},
-                                {kColumnIndices, std::move(indices)},
-                                {kHistogramBucketCount, histogram_bucket_count}};
-    // MeasuredRun<algos::pac_verifier::HistogramUCCPACVerifier>(options);
-    MeasuredRun<algos::pac_verifier::ApproximateHistogramUCCPACVerifier>(options);
-}
+// void HistogramUCCPACVerifierMemory(CSVConfig const& input_table, unsigned histogram_bucket_count,
+//                                    config::IndicesType&& indices) {
+//     algos::StdParamsMap options{{kCsvConfig, input_table},
+//                                 {kColumnIndices, std::move(indices)},
+//                                 {kHistogramBucketCount, histogram_bucket_count}};
+//     // MeasuredRun<algos::pac_verifier::HistogramUCCPACVerifier>(options);
+//     MeasuredRun<algos::pac_verifier::ApproximateHistogramUCCPACVerifier>(options);
+// }
 }  // namespace memory

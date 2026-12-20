@@ -13,6 +13,6 @@ void DomainPACVerifierMemory(CSVConfig const& input_table, config::IndicesType&&
 //                          config::IndicesType&& rhs_indices);
 void UCCPACVerifierMemory(CSVConfig const& input_table, config::IndicesType&& indices);
 
-void HistogramUCCPACVerifierMemory(CSVConfig const& input_table, unsigned histogram_bucket_count,
-                                   config::IndicesType&& indices);
+// void HistogramUCCPACVerifierMemory(CSVConfig const& input_table, unsigned histogram_bucket_count,
+//                                    config::IndicesType&& indices);
 }  // namespace memory
