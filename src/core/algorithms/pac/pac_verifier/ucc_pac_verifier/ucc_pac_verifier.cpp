@@ -67,7 +67,8 @@ void UCCPACVerifier::PreparePairs() {
         for (std::size_t j = i + 1; j < total_tuples; ++j) {
             auto const& first = (*tuples_)[i];
             auto const& second = (*tuples_)[j];
-            sorted_pairs_->emplace_back(i, j, (*metric_)(first, second));
+            sorted_pairs_->emplace_back(i, j,
+                                        metric_->Dist(tuple_type_->GetTypes(), first, second));
         }
     }
     std::ranges::sort(*sorted_pairs_, {}, [](TuplePair const& p) { return p.dist; });
@@ -90,7 +91,6 @@ void UCCPACVerifier::LoadDataInternal() {
     std::ranges::transform(
             column_indices_, std::back_inserter(column_names),
             [&col_data](std::size_t idx) { return col_data[idx].GetColumn()->GetName(); });
-    metric_ = metric_opt_->SetTypes(types, column_names);
 
     tuple_type_ = std::make_shared<pac::model::TupleType>(std::move(types));
 
@@ -175,7 +175,8 @@ EpsilonDelta UCCPACVerifier::FindEpsilon() {
     distances.reserve(tuples_->size() * (tuples_->size() - 1) / 2);
     for (std::size_t i = 0; i < tuples_->size() - 1; ++i) {
         for (std::size_t j = i + 1; j < tuples_->size(); ++j) {
-            distances.push_back((*metric_)((*tuples_)[i], (*tuples_)[j]));
+            distances.push_back(
+                    metric_->Dist(tuple_type_->GetTypes(), (*tuples_)[i], (*tuples_)[j]));
         }
     }
 
@@ -188,7 +189,8 @@ EpsilonDelta UCCPACVerifier::FindDelta() {
         double max_dist = 0;
         for (std::size_t i = 0; i < tuples_->size() - 1; ++i) {
             for (std::size_t j = i + 1; j < tuples_->size(); ++j) {
-                max_dist = std::max(max_dist, (*metric_)((*tuples_)[i], (*tuples_)[j]));
+                max_dist = std::max(max_dist, metric_->Dist(tuple_type_->GetTypes(), (*tuples_)[i],
+                                                            (*tuples_)[j]));
             }
         }
         return {max_dist, 1};
@@ -197,7 +199,7 @@ EpsilonDelta UCCPACVerifier::FindDelta() {
     std::size_t lower_count = tuples_->size();
     for (std::size_t i = 0; i < tuples_->size() - 1; ++i) {
         for (std::size_t j = i + 1; j < tuples_->size(); ++j) {
-            auto dist = (*metric_)((*tuples_)[i], (*tuples_)[j]);
+            auto dist = metric_->Dist(tuple_type_->GetTypes(), (*tuples_)[i], (*tuples_)[j]);
             if (dist < epsilon_ + kDistThreshold) {
                 lower_count += 2;
             }
@@ -216,7 +218,7 @@ UCCPACVerifier::UCCPACVerifier() {
     RegisterOption(kTableOpt(&input_table_).SetConditionalOpts({{nullptr, {kColumnIndices}}}));
     RegisterOption(IndicesOption{kColumnIndices, kDColumnIndices, nullptr}(
             &column_indices_, [this]() { return input_table_->GetNumberOfColumns(); }));
-    RegisterOption(VectorMetricOption(&metric_opt_));
+    RegisterOption(VectorMetricOption(&metric_));
 
     MakeOptionsAvailable({kTableOpt.GetName(), kCustomMetric});
 

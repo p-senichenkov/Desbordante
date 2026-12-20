@@ -56,7 +56,6 @@ private:
 
     config::InputTable input_table_;
     config::IndicesType column_indices_;
-    config::CustomVectorMetricOptionType metric_opt_;
     config::CustomVectorMetricType metric_;
     double diagonal_threshold_;
 

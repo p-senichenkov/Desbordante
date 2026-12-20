@@ -46,7 +46,7 @@ struct UCCPACVerifierTestOptions {
     std::optional<double> max_delta = std::nullopt;
     std::optional<double> min_eps = std::nullopt;
     std::optional<double> max_eps = std::nullopt;
-    config::CustomVectorMetricOptionType&& metric = nullptr;
+    config::CustomVectorMetricType&& metric = nullptr;
 };
 }  // namespace detail
 

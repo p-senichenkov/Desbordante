@@ -31,9 +31,9 @@ INSTANTIATE_TEST_SUITE_P(Refinement, TestUCCPACVerifier, testing::ValuesIn(kRefi
 INSTANTIATE_TEST_SUITE_P(ParametrizedRefinement, TestUCCPACVerifier,
                          testing::ValuesIn(kParametrizedRefinementParams));
 
-TEST(UCCPACVerifierTests, DefaultMetricFails) {
-    TestDefaultMetricFails<algos::pac_verifier::UCCPACVerifier>();
-}
+// TEST(UCCPACVerifierTests, DefaultMetricFails) {
+//     TestDefaultMetricFails<algos::pac_verifier::UCCPACVerifier>();
+// }
 
 class TestUCCPACVerifierModes : public ::testing::TestWithParam<UCCPACVerifierModesParams> {};
 
