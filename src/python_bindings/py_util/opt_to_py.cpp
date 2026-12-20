@@ -65,7 +65,8 @@ std::unordered_map<std::type_index, ConvFunction> const kConverters{
         kNormalConvPair<std::shared_ptr<pac::model::IDomain>>,
         kNormalConvPair<config::CustomMetricOptionType>,
         kNormalConvPair<config::CustomMetricsOptionType>,
-        kNormalConvPair<config::CustomVectorMetricOptionType>,
+        // TODO: CustomVectorMetricType
+        kNormalConvPair<config::CustomVectorMetricType>,
         kEnumConvPair<algos::metric::MetricAlgo>,
         kEnumConvPair<algos::metric::Metric>,
         kEnumConvPair<model::InputFormatType>,

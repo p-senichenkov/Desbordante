@@ -225,7 +225,8 @@ boost::any CustomMetricsToAny(std::string_view option_name, py::handle obj) {
 }
 
 boost::any CustomVectorMetricToAny(std::string_view, py::handle obj) {
-    return config::CustomVectorMetricOptionType{
+    // TODO: CustomVectorMetricOptionType
+    return config::CustomVectorMetricType{
             new python_bindings::PyCustomVectorMetric(py::reinterpret_borrow<py::object>(obj))};
 }
 
