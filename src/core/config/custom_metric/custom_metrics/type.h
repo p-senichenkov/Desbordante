@@ -1,10 +1,10 @@
 #pragma once
 
+#include <memory>
 #include <vector>
 
-#include "core/config/custom_metric/custom_metric/type.h"
+#include "core/util/custom_metric/custom_metric.h"
 
 namespace config {
-using CustomMetricsOptionType = std::vector<CustomMetricOptionType>;
-using CustomMetricsType = std::vector<CustomMetricType>;
+using CustomMetricsType = std::vector<std::shared_ptr<util::ICustomMetric>>;
 }  // namespace config

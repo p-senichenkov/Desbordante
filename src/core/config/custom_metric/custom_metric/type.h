@@ -5,6 +5,5 @@
 #include "core/util/custom_metric/custom_metric.h"
 
 namespace config {
-using CustomMetricOptionType = std::shared_ptr<util::ICustomMetric>;
-using CustomMetricType = std::unique_ptr<util::ICustomMetric::ITypedMetric>;
+using CustomMetricType = std::shared_ptr<util::ICustomMetric>;
 }  // namespace config

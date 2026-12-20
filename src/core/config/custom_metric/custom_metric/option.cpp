@@ -6,17 +6,16 @@
 namespace config {
 
 namespace {
-void Normalize(CustomMetricOptionType& value) {
+void Normalize(CustomMetricType& value) {
     if (!value) {
         value = std::make_shared<util::DefaultCustomMetric>();
     }
 }
 }  // namespace
 
-Option<CustomMetricOptionType> MetricOption(CustomMetricOptionType* value_ptr,
-                                            std::string_view name, std::string_view description) {
-    Option<CustomMetricOptionType> option{value_ptr, name, description,
-                                          CustomMetricOptionType{nullptr}};
+Option<CustomMetricType> MetricOption(CustomMetricType* value_ptr, std::string_view name,
+                                      std::string_view description) {
+    Option<CustomMetricType> option{value_ptr, name, description, CustomMetricType{nullptr}};
     option.SetNormalizeFunc(&Normalize);
     return option;
 }
