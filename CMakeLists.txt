@@ -23,7 +23,7 @@ endif()
 
 # ---- Default flags ----
 set(CMAKE_CXX_FLAGS_DEBUG_INIT "-O0")
-set(CMAKE_CXX_FLAGS_RELEASE_INIT "-O3")
+set(CMAKE_CXX_FLAGS_RELEASE_INIT "-O2")
 
 # ---- Project ----
 
