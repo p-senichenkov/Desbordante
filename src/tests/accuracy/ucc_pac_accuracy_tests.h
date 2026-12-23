@@ -56,10 +56,13 @@ EpsilonDeltaResult RunUCCPACVerifiers(algos::StdParamsMap&& params, std::size_t 
     params[kNumericOption] = static_cast<NumericOptionType>(numeric);
     auto histogram = Execute<algos::pac_verifier::HistogramUCCPACVerifier>(params);
 
+    // TODO: Something more convenient
+#if 0
     auto histogram_strip_zeros =
             Execute<algos::pac_verifier::HistogramUCCPACVerifierStripZeros>(params);
+#endif
 
-#if 0
+#if 1
     auto approx_histogram =
             Execute<algos::pac_verifier::ApproximateHistogramUCCPACVerifier>(params);
 #endif
@@ -67,8 +70,10 @@ EpsilonDeltaResult RunUCCPACVerifiers(algos::StdParamsMap&& params, std::size_t 
     return {
             {kBaselineName, baseline},
             {kHistogramName, histogram},
-            {kHistogramStripZerosName, histogram_strip_zeros},
 #if 0
+            {kHistogramStripZerosName, histogram_strip_zeros},
+#endif
+#if 1
             {kApproximateHistogramName, approx_histogram},
 #endif
     };
