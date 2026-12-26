@@ -15,4 +15,7 @@ void UCCPACVerifierMemory(CSVConfig const& input_table, config::IndicesType&& in
 
 void HistogramUCCPACVerifierMemory(CSVConfig const& input_table, unsigned histogram_bucket_count,
                                    config::IndicesType&& indices);
+void ApproximateHistogramUCCPACVerifierMemory(CSVConfig const& input_table,
+                                              unsigned histogram_bucket_count,
+                                              config::IndicesType&& indices);
 }  // namespace memory
